@@ -1,0 +1,126 @@
+The card each device gets with all its OSes, from `--plan` (G350 and RGB30 on a 128 GB
+card, CubeXX on 64 GB). Fewer OSes keep the same order but leave partitions out; run
+`--plan` for your exact layout.
+
+Each diagram shows which key boots which OS. The table under it lists the partitions in
+number order. **Bold** partitions sit at numbers the OS hard-codes. Sizes marked "rest"
+share the remaining space, so they grow with the card.
+
+- [G350](#g350)
+- [RGB30](#rgb30)
+- [RG CubeXX](#rg-cubexx)
+
+## G350
+
+MBR, 6 OSes, default dArkOS.
+
+```mermaid
+flowchart LR
+    S["<b>U-Boot</b><br/>from ROCKNIX<br/><br/>boot.scr<br/>on p1"]
+    S -- "no key" --> DRK["<b>dArkOS</b><br/>p7-p9"]
+    S -- "Vol-" --> AMB["<b>AmberELEC</b><br/>p1-p3"]
+    S -- "Vol+" --> ARK["<b>ArkOS</b><br/>p10-p12"]
+    S -- "L1" --> KNU["<b>knulli</b><br/>p5-p6"]
+    S -- "R1" --> MUS["<b>MustardOS</b><br/>p16-p18"]
+    S -- "L2" --> RNX["<b>ROCKNIX</b><br/>p13-p15"]
+```
+
+| # | OS | Partition | Size |
+|---|---|---|---|
+| **p1** | AmberELEC | **AMBRELC** FAT, boot + shared `boot.scr` | 2G |
+| **p2** | AmberELEC | **STORAGE** ext4 | 8G |
+| **p3** | AmberELEC | **GAMES** exFAT, roms | rest |
+| p4 | - | extended (holds p5 onwards) | - |
+| **p5** | knulli | **KNULLI** FAT, boot | 3G |
+| **p6** | knulli | **SHARE** exFAT, roms | rest |
+| p7 | dArkOS | EASYROMS exFAT, roms | rest |
+| p8 | dArkOS | BOOT FAT | 100M |
+| p9 | dArkOS | ROOTFS btrfs | 12G |
+| p10 | ArkOS | ARKBOOT FAT | 112M |
+| p11 | ArkOS | root ext4 | 12G |
+| p12 | ArkOS | ARKROMS exFAT, roms | rest |
+| p13 | ROCKNIX | ROCKNIX FAT, boot | 2G |
+| p14 | ROCKNIX | STORAGE ext4 | 8G |
+| p15 | ROCKNIX | GAMES exFAT, roms | rest |
+| p16 | MustardOS | BOOT FAT | 512M |
+| p17 | MustardOS | ROOTFS ext4 | 8G |
+| **p18** | MustardOS | **ROMS** exFAT (must be last) | rest |
+
+- U-Boot (sectors 64-32767) comes from the ROCKNIX image when ROCKNIX is on the card.
+  Without it, dArkOS's U-Boot runs `boot.ini` instead.
+- AmberELEC must be p1-p3: its initramfs mounts p3 as ROMs. Without AmberELEC, p1 is a
+  64M `BOOTSEL`.
+- knulli must be p5/p6 (SHARE = boot + 1, one digit).
+- MustardOS ROMS must be last (its factory reset grows it).
+- AmberELEC and ROCKNIX boot by filesystem UUID (both have an ext4 `STORAGE`), the others
+  by PARTUUID or label.
+
+## RGB30
+
+GPT, 4 OSes, default dArkOS.
+
+```mermaid
+flowchart LR
+    S["<b>U-Boot</b><br/>from knulli<br/><br/>boot.scr<br/>on p6 BOOTSEL"]
+    S -- "no key" --> DRK["<b>dArkOS</b><br/>p3-p5"]
+    S -- "Vol-" --> ARK["<b>ArkOS</b><br/>p10-p12"]
+    S -- "Vol+" --> KNU["<b>knulli</b><br/>p1-p2"]
+    S -- "L1" --> RNX["<b>ROCKNIX</b><br/>p7-p9"]
+```
+
+| # | OS | Partition | Size |
+|---|---|---|---|
+| **p1** | knulli | **KNULLI** FAT, boot | 4G |
+| **p2** | knulli | **SHARE** exFAT, roms | rest |
+| **p3** | dArkOS | **BOOT** FAT | 100M |
+| **p4** | dArkOS | **ROOTFS** btrfs | 12G |
+| **p5** | dArkOS | **EASYROMS** exFAT, roms | rest |
+| p6 | shared | BOOTSEL FAT32, `boot.scr` | 64M |
+| p7 | ROCKNIX | ROCKNIX FAT, boot | 2G |
+| p8 | ROCKNIX | STORAGE ext4 | 8G |
+| p9 | ROCKNIX | GAMES exFAT, roms | rest |
+| p10 | ArkOS | ARKBOOT FAT | 100M |
+| p11 | ArkOS | root ext4 | 12G |
+| p12 | ArkOS | ARKROMS exFAT, roms | rest |
+
+- U-Boot (sectors 64-32767) always comes from the knulli image. It boots `boot.scr` from
+  `BOOTSEL`, the only partition marked bootable.
+- dArkOS must be p3/p4/p5: its initramfs hard-codes `/dev/mmcblk1p4`.
+- knulli must be p1/p2.
+- ArkOS's initramfs is patched to follow `root=`, so it can go last.
+
+## RG CubeXX
+
+GPT with 16 entries, 3 OSes, default knulli.
+
+```mermaid
+flowchart LR
+    S["<b>U-Boot</b><br/>from knulli<br/><br/>boot_normal<br/>in p1 env"]
+    S -- "no key" --> KNU["<b>knulli</b><br/>p3, p4, p6"]
+    S -- "Vol-" --> MUS["<b>MustardOS</b><br/>p2, p5, p7, p13"]
+    S -- "Vol+" --> RNX["<b>ROCKNIX</b><br/>p8-p12"]
+```
+
+| # | OS | Partition | Size |
+|---|---|---|---|
+| p1 | shared | env raw, U-Boot settings | 16M |
+| p2 | MustardOS | BOOT FAT, bootlogo | 32M |
+| **p3** | knulli | **KNULLI** FAT, squashfs + bootlogo | 5G |
+| **p4** | knulli | **SHARE** exFAT, roms | rest |
+| **p5** | MustardOS | **ROOTFS** ext4 | 8G |
+| p6 | knulli | boot raw, kernel | 20M |
+| p7 | MustardOS | boot_mustardos raw, kernel | 64M |
+| p8 | ROCKNIX | ROCKNIX FAT, system | 2G |
+| p9 | ROCKNIX | STORAGE ext4 | 8G |
+| p10 | ROCKNIX | boot_rocknix raw, kernel | 48M |
+| p11 | ROCKNIX | dtb_rocknix raw, fixed dtb | 1M |
+| p12 | ROCKNIX | GAMES exFAT, roms | rest |
+| **p13** | MustardOS | **ROMS** exFAT (must be last) | rest |
+
+- The vendor boot0 and U-Boot (sectors 512-73727) come from the knulli image. Sectors
+  16-511 are zeroed outside the partition table (the boot ROM tries sector 16 first).
+- U-Boot finds partitions by GPT name. `boot_normal` reads Vol+/Vol- and runs the chosen
+  OS.
+- knulli's ramdisk hard-codes p3 (SHARE = p4) and MustardOS's p5.
+- The kernel partitions (p6, p7, p10) are Android boot images. The default OS's is named
+  `boot`, the others `boot_<os>`: names, not numbers, follow the default.
